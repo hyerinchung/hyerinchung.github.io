@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bank Churn Prediction — Hyerin Chung</title>
+  <meta name="description" content="Predicting which of 10,000 bank customers will leave with a neural network, random forest and XGBoost, plus what the bank should do with the scores.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="container">
+  <a class="brand" href="../">Hyerin Chung<span>.</span></a>
+  <ul><li><a href="../#work">Work</a></li><li><a href="../#about">About</a></li><li><a href="../#contact">Contact</a></li></ul>
+</div></nav>
+
+<main class="container">
+  <header class="article-head">
+    <a class="back" href="../#work">← All projects</a>
+    <div class="tags"><span class="tag">Classification</span><span class="tag">scikit-learn</span><span class="tag">XGBoost</span><span class="tag">EDA</span></div>
+    <h1>Bank Churn Prediction</h1>
+    <p class="lede">Which customers are about to leave the bank? I explored 10,000 customer records, compared a neural network, a random forest and XGBoost, and turned the best model into a concrete retention plan.</p>
+    <dl class="meta-row">
+      <div><dt>Data</dt><dd>10,000 customers (Kaggle)</dd></div>
+      <div><dt>Best model</dt><dd>Tuned XGBoost</dd></div>
+      <div><dt>ROC AUC</dt><dd>0.860</dd></div>
+      <div><dt>Stack</dt><dd>pandas · scikit-learn · XGBoost</dd></div>
+    </dl>
+  </header>
+
+  <div class="hero-img"><img src="../images/bank_head.jpg" alt="A bank building" loading="eager"></div>
+
+  <article class="prose">
+
+    <h2>Why churn matters</h2>
+    <p>Customer churn is the share of customers a company loses over a period. Winning a new customer usually costs far more than keeping an existing one, so a bank that can spot leavers early can spend its retention budget where it counts. A high churn rate slows growth and eats into profitability.</p>
+    <p>The plan: explore the data, train several classifiers, compare them on accuracy and ROC AUC, and decide what the bank should actually do with the predictions.</p>
+
+    <h2>Dataset and features</h2>
+    <p>The dataset holds 10,000 bank customers. The target is <code>Exited</code> (1 = the customer left). Features:</p>
+    <ul>
+      <li><strong>Identifiers</strong> (dropped): RowNumber, CustomerId, Surname.</li>
+      <li><strong>Profile:</strong> CreditScore, Geography (France, Germany, Spain), Gender, Age, EstimatedSalary.</li>
+      <li><strong>Relationship with the bank:</strong> Tenure (years), Balance, NumOfProducts, HasCrCard, IsActiveMember.</li>
+    </ul>
+
+    <h2>What the data says before any model</h2>
+    <div class="stats">
+      <div class="stat"><b>20.4%</b><span>of customers left — an imbalanced target</span></div>
+      <div class="stat"><b>32.4%</b><span>churn in Germany vs. 16% in France and 17% in Spain</span></div>
+      <div class="stat"><b>26.9%</b><span>churn among inactive members vs. 14.3% for active ones</span></div>
+      <div class="stat"><b>56.2%</b><span>churn for customers aged 51–60</span></div>
+    </div>
+    <p>The most striking pattern is the number of products. Customers with two products are the most loyal of all, but customers with three or four products almost all leave:</p>
+    <figure class="chart"><!--CHART:PRODUCTS--><svg viewBox="0 0 680 148" role="img" font-family="Inter, system-ui, sans-serif"><text x="188" y="27.0" font-size="13" fill="#221b19" text-anchor="end">1 product  (n=5,084)</text><rect x="200" y="13" width="113.6" height="20" rx="4" fill="#d9a9a0"/><text x="321.6" y="27.0" font-size="13" font-weight="600" fill="#221b19">28%</text><text x="188" y="61.0" font-size="13" fill="#221b19" text-anchor="end">2 products  (n=4,590)</text><rect x="200" y="47" width="31.1" height="20" rx="4" fill="#d9a9a0"/><text x="239.1" y="61.0" font-size="13" font-weight="600" fill="#221b19">8%</text><text x="188" y="95.0" font-size="13" fill="#221b19" text-anchor="end">3 products  (n=266)</text><rect x="200" y="81" width="339.1" height="20" rx="4" fill="#7b1e26"/><text x="547.1" y="95.0" font-size="13" font-weight="600" fill="#221b19">83%</text><text x="188" y="129.0" font-size="13" fill="#221b19" text-anchor="end">4 products  (n=60)</text><rect x="200" y="115" width="410.0" height="20" rx="4" fill="#7b1e26"/><text x="618.0" y="129.0" font-size="13" font-weight="600" fill="#221b19">100%</text></svg><!--/CHART--><figcaption>Churn rate by number of products held (all 10,000 customers).</figcaption></figure>
+    <p>Age tells a similar story: churn climbs from 7.5% for customers aged 18–30 to 56% for those aged 51–60, then falls again after 60. Women churn more than men (25.1% vs. 16.5%), and — counter-intuitively — customers with a positive balance churn more than those with a zero balance (24.1% vs. 13.8%).</p>
+
+    <h2>Data processing</h2>
+<pre><code>df = pd.read_csv("Churn_Modelling.csv")
+
+# Bucket credit scores into bands of 100
+df["credit_index"] = (df["CreditScore"] // 100) * 100
+
+# Drop identifiers and missing rows
+df = df.drop(columns=["RowNumber", "CustomerId", "Surname"]).dropna()
+
+# Encode categorical variables
+df["Gender"] = LabelEncoder().fit_transform(df["Gender"])
+df["Geography"] = LabelEncoder().fit_transform(df["Geography"])</code></pre>
+
+    <h3>Train / test split</h3>
+    <p>I held out 20% of customers for testing, stratified so both sets keep the same 20% churn rate. The test set has 2,000 customers, 407 of whom left.</p>
+<pre><code>X = df.drop("Exited", axis=1)
+y = df["Exited"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=1015, stratify=y)</code></pre>
+
+    <h2>Models</h2>
+    <h3>Neural network</h3>
+    <p>A small multilayer perceptron with two hidden layers (32 and 16 neurons). Neural networks are sensitive to feature scale, so the inputs are standardized first.</p>
+<pre><code>nn = make_pipeline(
+    StandardScaler(),
+    MLPClassifier(hidden_layer_sizes=(32, 16), max_iter=500,
+                  early_stopping=True, random_state=1015))
+nn.fit(X_train, y_train)</code></pre>
+
+    <h3>Random forest and XGBoost</h3>
+<pre><code>rf = RandomForestClassifier(n_estimators=100, random_state=1015)
+rf.fit(X_train, y_train)
+
+xgb_model = xgb.XGBClassifier(
+    n_estimators=100, max_depth=4, learning_rate=0.1,
+    subsample=0.8, colsample_bytree=0.8,
+    random_state=1015, eval_metric="logloss")
+xgb_model.fit(X_train, y_train)</code></pre>
+
+    <h3>Hyperparameter tuning</h3>
+    <p>Both tree models were tuned with <code>RandomizedSearchCV</code>: 30 random combinations, 3-fold cross-validation, optimizing ROC AUC.</p>
+<pre><code>param_dist = {
+    "n_estimators": [100, 200, 300],
+    "max_depth": [3, 4, 5, 6],
+    "learning_rate": [0.01, 0.05, 0.1, 0.2],
+    "subsample": [0.6, 0.8, 1.0],
+    "colsample_bytree": [0.6, 0.8, 1.0],
+    "gamma": [0, 0.1, 0.2, 0.3],
+}
+random_search = RandomizedSearchCV(
+    xgb.XGBClassifier(eval_metric="logloss", random_state=1015),
+    param_dist, n_iter=30, scoring="roc_auc", cv=3,
+    n_jobs=-1, random_state=1015)
+random_search.fit(X_train, y_train)
+best_xgb = random_search.best_estimator_</code></pre>
+    <p>The search picked <code>n_estimators=200, max_depth=4, learning_rate=0.05, gamma=0.3, subsample=0.8, colsample_bytree=0.8</code> for XGBoost, and <code>n_estimators=200, max_depth=10, max_features="log2", min_samples_split=5</code> for the random forest.</p>
+
+    <h2>Results</h2>
+    <p>All scores are on the 2,000 held-out customers. Precision, recall and F1 are for the churn class at the default 0.5 threshold.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Model</th><th>Accuracy</th><th>ROC AUC</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+        <tbody>
+          <tr><td>Neural network (MLP 32-16)</td><td>84.3%</td><td>0.839</td><td>0.685</td><td>0.418</td><td>0.519</td></tr>
+          <tr><td>Random forest</td><td>85.4%</td><td>0.841</td><td>0.739</td><td>0.432</td><td>0.546</td></tr>
+          <tr><td>Random forest (tuned)</td><td>85.5%</td><td>0.847</td><td>0.777</td><td>0.403</td><td>0.531</td></tr>
+          <tr><td>XGBoost</td><td>85.7%</td><td>0.859</td><td>0.739</td><td>0.459</td><td>0.567</td></tr>
+          <tr class="best"><td>XGBoost (tuned)</td><td>85.9%</td><td>0.860</td><td>0.746</td><td>0.462</td><td>0.571</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure class="chart"><!--CHART:ROC--><svg viewBox="0 0 680 420" role="img" font-family="Inter, system-ui, sans-serif"><line x1="56" x2="490" y1="374" y2="374" stroke="#e7ddcd"/><text x="48" y="378" font-size="11" fill="#7a6d64" text-anchor="end">0</text><text x="56" y="392" font-size="11" fill="#7a6d64" text-anchor="middle">0</text><line x1="56" x2="490" y1="284.5" y2="284.5" stroke="#e7ddcd"/><text x="48" y="288.5" font-size="11" fill="#7a6d64" text-anchor="end">0.25</text><text x="164.5" y="392" font-size="11" fill="#7a6d64" text-anchor="middle">0.25</text><line x1="56" x2="490" y1="195.0" y2="195.0" stroke="#e7ddcd"/><text x="48" y="199.0" font-size="11" fill="#7a6d64" text-anchor="end">0.5</text><text x="273.0" y="392" font-size="11" fill="#7a6d64" text-anchor="middle">0.5</text><line x1="56" x2="490" y1="105.5" y2="105.5" stroke="#e7ddcd"/><text x="48" y="109.5" font-size="11" fill="#7a6d64" text-anchor="end">0.75</text><text x="381.5" y="392" font-size="11" fill="#7a6d64" text-anchor="middle">0.75</text><line x1="56" x2="490" y1="16" y2="16" stroke="#e7ddcd"/><text x="48" y="20" font-size="11" fill="#7a6d64" text-anchor="end">1</text><text x="490" y="392" font-size="11" fill="#7a6d64" text-anchor="middle">1</text><line x1="56" y1="374" x2="490" y2="16" stroke="#7a6d64" stroke-dasharray="4 4"/><text x="273.0" y="414" font-size="12" fill="#7a6d64" text-anchor="middle">False positive rate</text><text x="14" y="195.0" font-size="12" fill="#7a6d64" text-anchor="middle" transform="rotate(-90 14 195.0)">True positive rate</text><polyline points="56.0,374.0 56.8,345.0 57.9,315.9 59.0,295.7 60.3,287.8 61.2,264.1 63.3,253.5 65.8,244.7 67.5,238.5 69.6,235.0 72.4,231.5 76.7,225.4 78.9,219.2 80.3,213.9 82.7,210.4 84.6,206.9 86.0,199.8 89.0,195.4 90.1,185.8 93.9,182.3 96.3,176.1 99.3,172.6 103.4,166.4 105.3,162.0 112.4,155.0 114.3,149.7 118.1,146.2 120.3,140.9 123.6,138.3 127.9,133.9 135.6,130.3 140.2,125.1 142.9,120.7 146.7,115.4 151.6,111.9 157.9,108.4 162.0,103.1 164.4,100.5 173.4,96.9 181.0,93.4 184.6,89.9 190.3,85.5 193.3,82.0 207.2,78.4 209.9,74.1 220.3,68.8 226.3,66.1 234.7,62.6 243.4,58.2 259.2,53.8 269.9,49.4 286.5,45.0 300.4,41.5 318.9,36.2 338.2,32.7 347.8,30.1 369.3,26.6 378.3,23.1 408.8,19.5 490.0,16.0" fill="none" stroke="#7a6d64" stroke-width="2" stroke-dasharray="6 3" stroke-linejoin="round"/><line x1="508" x2="530" y1="26" y2="26" stroke="#7a6d64" stroke-width="2" stroke-dasharray="6 3"/><text x="538" y="30" font-size="12" fill="#221b19">Neural Network</text><text x="538" y="46" font-size="11.5" fill="#7a6d64">AUC 0.839</text><polyline points="56.0,374.0 56.8,341.5 57.6,297.5 59.3,272.8 60.3,265.8 62.6,256.1 64.5,245.6 66.4,241.2 67.7,235.0 69.1,227.1 70.7,219.2 72.4,213.0 73.7,207.7 77.5,203.3 80.3,200.7 84.3,191.0 86.0,186.7 89.0,182.3 91.4,177.0 94.4,173.4 98.0,167.3 99.6,163.8 101.8,159.4 107.2,155.0 110.5,152.3 115.4,146.2 120.0,142.7 124.4,138.3 132.0,132.1 134.7,127.7 137.7,122.4 142.9,119.8 146.4,116.3 150.8,111.9 154.1,108.4 158.7,104.9 161.4,101.3 168.8,97.8 172.9,94.3 177.5,89.9 188.2,85.5 194.1,82.8 201.0,79.3 202.9,75.8 210.2,73.2 224.3,69.7 236.6,61.8 243.4,58.2 250.5,54.7 253.3,50.3 259.0,45.9 266.6,43.3 283.5,39.7 297.9,36.2 325.4,32.7 352.2,29.2 360.6,25.7 369.3,22.2 413.7,19.5 490.0,16.0" fill="none" stroke="#b8786f" stroke-width="2" stroke-linejoin="round"/><line x1="508" x2="530" y1="70" y2="70" stroke="#b8786f" stroke-width="2"/><text x="538" y="74" font-size="12" fill="#221b19">Random Forest (tuned)</text><text x="538" y="90" font-size="11.5" fill="#7a6d64">AUC 0.847</text><polyline points="56.0,374.0 56.8,337.9 57.6,302.8 59.0,282.5 60.6,264.1 61.7,248.2 63.3,239.4 64.7,235.0 66.6,226.2 70.5,217.4 71.3,213.0 76.7,207.7 78.4,204.2 80.5,200.7 82.4,194.6 84.6,187.5 86.2,180.5 89.8,176.1 90.6,170.8 92.8,167.3 95.0,162.9 96.6,158.5 99.6,154.1 105.0,149.7 108.0,142.7 110.8,139.2 113.5,134.7 114.6,131.2 118.1,128.6 121.9,125.1 127.1,119.8 134.5,116.3 138.5,112.8 141.5,109.2 145.9,104.0 153.5,97.8 156.0,94.3 163.1,90.8 168.0,87.2 172.3,83.7 179.1,80.2 185.7,76.7 192.2,74.1 199.6,70.5 208.6,67.0 218.7,62.6 227.9,59.1 231.5,56.5 243.7,52.9 250.0,48.5 260.9,45.9 264.7,42.4 283.8,38.0 295.2,35.4 308.8,31.0 322.4,28.3 360.1,24.8 379.4,21.3 407.2,19.5 490.0,16.0" fill="none" stroke="#7b1e26" stroke-width="3" stroke-linejoin="round"/><line x1="508" x2="530" y1="114" y2="114" stroke="#7b1e26" stroke-width="3"/><text x="538" y="118" font-size="12" fill="#221b19">XGBoost (tuned)</text><text x="538" y="134" font-size="11.5" fill="#7a6d64">AUC 0.860</text></svg><!--/CHART--><figcaption>ROC curves on the test set. The dashed diagonal is a random guess (AUC 0.5).</figcaption></figure>
+
+    <div class="callout">
+      <span class="eyebrow">Read accuracy with care</span>
+      <p>A model that predicts "nobody leaves" already scores 79.6% accuracy on this data. Accuracy only rises from there to 85.9%, so ROC AUC and recall are the more honest measures of how well a model finds leavers.</p>
+    </div>
+
+    <h3>What drives the predictions</h3>
+    <figure class="chart"><!--CHART:IMPORTANCE--><svg viewBox="0 0 680 386" role="img" font-family="Inter, system-ui, sans-serif"><text x="158" y="27.0" font-size="13" fill="#221b19" text-anchor="end">Number of products</text><rect x="170" y="13" width="440.0" height="20" rx="4" fill="#7b1e26"/><text x="618.0" y="27.0" font-size="13" font-weight="600" fill="#221b19">36%</text><text x="158" y="61.0" font-size="13" fill="#221b19" text-anchor="end">Age</text><rect x="170" y="47" width="222.3" height="20" rx="4" fill="#7b1e26"/><text x="400.3" y="61.0" font-size="13" font-weight="600" fill="#221b19">18%</text><text x="158" y="95.0" font-size="13" fill="#221b19" text-anchor="end">Active member</text><rect x="170" y="81" width="209.1" height="20" rx="4" fill="#7b1e26"/><text x="387.1" y="95.0" font-size="13" font-weight="600" fill="#221b19">17%</text><text x="158" y="129.0" font-size="13" fill="#221b19" text-anchor="end">Geography</text><rect x="170" y="115" width="77.7" height="20" rx="4" fill="#d9a9a0"/><text x="255.7" y="129.0" font-size="13" font-weight="600" fill="#221b19">6%</text><text x="158" y="163.0" font-size="13" fill="#221b19" text-anchor="end">Balance</text><rect x="170" y="149" width="68.0" height="20" rx="4" fill="#d9a9a0"/><text x="246.0" y="163.0" font-size="13" font-weight="600" fill="#221b19">6%</text><text x="158" y="197.0" font-size="13" fill="#221b19" text-anchor="end">Gender</text><rect x="170" y="183" width="54.5" height="20" rx="4" fill="#d9a9a0"/><text x="232.5" y="197.0" font-size="13" font-weight="600" fill="#221b19">4%</text><text x="158" y="231.0" font-size="13" fill="#221b19" text-anchor="end">Credit score</text><rect x="170" y="217" width="37.4" height="20" rx="4" fill="#d9a9a0"/><text x="215.4" y="231.0" font-size="13" font-weight="600" fill="#221b19">3%</text><text x="158" y="265.0" font-size="13" fill="#221b19" text-anchor="end">Estimated salary</text><rect x="170" y="251" width="33.8" height="20" rx="4" fill="#d9a9a0"/><text x="211.8" y="265.0" font-size="13" font-weight="600" fill="#221b19">3%</text><text x="158" y="299.0" font-size="13" fill="#221b19" text-anchor="end">Tenure</text><rect x="170" y="285" width="32.1" height="20" rx="4" fill="#d9a9a0"/><text x="210.1" y="299.0" font-size="13" font-weight="600" fill="#221b19">3%</text><text x="158" y="333.0" font-size="13" fill="#221b19" text-anchor="end">Credit band</text><rect x="170" y="319" width="29.5" height="20" rx="4" fill="#d9a9a0"/><text x="207.5" y="333.0" font-size="13" font-weight="600" fill="#221b19">2%</text><text x="158" y="367.0" font-size="13" fill="#221b19" text-anchor="end">Has credit card</text><rect x="170" y="353" width="29.4" height="20" rx="4" fill="#d9a9a0"/><text x="207.4" y="367.0" font-size="13" font-weight="600" fill="#221b19">2%</text></svg><!--/CHART--><figcaption>Feature importance in the tuned XGBoost model (share of total gain).</figcaption></figure>
+    <p>The model leans on exactly what the exploration showed: <strong>number of products</strong>, <strong>age</strong> and <strong>whether the customer is active</strong> together account for about 70% of the model's importance. Salary, tenure and credit card ownership barely matter.</p>
+
+    <h2>From scores to action: choosing a threshold</h2>
+    <p>At the default 0.5 cut-off, the best model catches only 46% of leavers. A bank usually cares more about missing a leaver than about calling a loyal customer, so the threshold should be lowered:</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Threshold</th><th>Customers flagged</th><th>Precision</th><th>Leavers caught (recall)</th></tr></thead>
+        <tbody>
+          <tr><td>0.50</td><td>252</td><td>74.6%</td><td>46.2%</td></tr>
+          <tr><td>0.40</td><td>330</td><td>66.4%</td><td>53.8%</td></tr>
+          <tr class="best"><td>0.30</td><td>437</td><td>58.8%</td><td>63.1%</td></tr>
+          <tr><td>0.25</td><td>504</td><td>55.4%</td><td>68.6%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>At 0.30 the bank contacts 437 of 2,000 customers (22%) and reaches 63% of everyone who would have left, with more than half of the calls going to real leavers. The right setting depends on the cost of a retention offer versus the value of a saved customer.</p>
+
+    <h2>Conclusion</h2>
+    <p><strong>Tuned XGBoost is the best model</strong>, with 85.9% accuracy and a ROC AUC of 0.860. Gradient boosting beat both the random forest and the neural network on every metric, which is typical for tabular data of this size. Tuning added only a little (AUC 0.859 → 0.860): the default settings were already close to optimal.</p>
+    <p>The business takeaways matter more than the last decimal:</p>
+    <ul>
+      <li><strong>Investigate the three- and four-product customers first.</strong> 83% and 100% of them left. Something about that bundle is driving people away.</li>
+      <li><strong>Re-engage inactive members.</strong> Inactivity nearly doubles churn and is something the bank can influence directly.</li>
+      <li><strong>Focus on customers aged 41–60 and on Germany</strong>, where churn is two to three times the average.</li>
+      <li><strong>Use a lower threshold (around 0.3)</strong> so the retention team reaches most leavers, and size the campaign to the cost of each offer.</li>
+    </ul>
+    <p>Next steps would be handling the class imbalance explicitly (class weights or resampling), calibrating the probabilities, and checking with SHAP values why individual customers are flagged.</p>
+
+    <nav class="next">
+      <a href="ai_chatbot.html"><small>← Previous</small><span>AI Troubleshooting Chatbot</span></a>
+      <a href="text_embedding.html" style="text-align:right"><small>Next →</small><span>Text Embedding</span></a>
+    </nav>
+  </article>
+</main>
+
+<footer class="footer"><div class="container">
+  <span>© <span id="year">2026</span> Hyerin Chung</span>
+  <span><a href="mailto:hyerinchung98@gmail.com">Email</a><a href="https://www.linkedin.com/in/hyerin-chung/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/hyerinchung" target="_blank" rel="noopener">GitHub</a></span>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

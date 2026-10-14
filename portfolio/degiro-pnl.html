@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DEGIRO P&amp;L Analyzer — Hyerin Chung</title>
+  <meta name="description" content="A browser tool that turns a DEGIRO transactions export into realized P&L by day, week and month, using FIFO matching.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .demo-frame { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow); }
+    .demo-frame .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--muted); }
+    .demo-frame .dots { display: flex; gap: 6px; } .demo-frame .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+    .demo-frame iframe { display: block; width: 100%; height: 820px; border: 0; }
+    @media (max-width: 600px) { .demo-frame iframe { height: 640px; } }
+  </style>
+</head>
+<body>
+<nav class="nav"><div class="container">
+  <a class="brand" href="../">Hyerin Chung<span>.</span></a>
+  <ul><li><a href="../#work">Work</a></li><li><a href="../#about">About</a></li><li><a href="../#contact">Contact</a></li></ul>
+</div></nav>
+
+<main class="container">
+  <header class="article-head">
+    <a class="back" href="../#work">← All projects</a>
+    <div class="tags"><span class="tag live">Live demo</span><span class="tag">Personal finance</span><span class="tag">JavaScript</span><span class="tag">SVG charts</span></div>
+    <h1>DEGIRO P&amp;L Analyzer</h1>
+    <p class="lede">DEGIRO, a popular European broker, shows what your portfolio is worth today — but not how much you actually made or lost on the trades you closed. This tool reads the transactions export and answers that, day by day.</p>
+    <dl class="meta-row">
+      <div><dt>Type</dt><dd>Browser app, no server</dd></div>
+      <div><dt>Method</dt><dd>FIFO lot matching</dd></div>
+      <div><dt>Stack</dt><dd>Vanilla JavaScript · SVG</dd></div>
+      <div><dt>Privacy</dt><dd>Your file never leaves the browser</dd></div>
+    </dl>
+    <p style="margin-top:28px"><a class="btn" href="../demos/degiro-pnl/" target="_blank" rel="noopener">Open the demo in a new tab ↗</a></p>
+  </header>
+
+  <div class="demo-frame">
+    <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>Running with fictional sample trades</span></div>
+    <iframe src="../demos/degiro-pnl/" title="DEGIRO P&amp;L Analyzer demo" loading="lazy"></iframe>
+  </div>
+
+  <article class="prose">
+    <h2>The problem</h2>
+    <p>A broker app tells you your portfolio's value and an overall return. It does not easily tell you: <em>how much profit did I lock in this month? Which stock lost me the most? Was last week a good week?</em> Answering that by hand means matching every sale to the purchases it came from — tedious and easy to get wrong once you buy the same stock several times at different prices.</p>
+
+    <h2>How it works</h2>
+    <h3>1. Robust CSV parsing</h3>
+    <p>DEGIRO exports differ by language and region: comma or semicolon separators, English or Dutch column names (<code>Quantity</code> / <code>Aantal</code>), European or US number formats (<code>1.234,56</code> vs <code>1,234.56</code>) and day-first dates. The parser detects the separator, maps both languages' headers, and normalises numbers and dates. Rows it cannot read are skipped and counted, never silently guessed.</p>
+
+    <h3>2. FIFO matching</h3>
+    <p>Each purchase becomes a "lot". When shares are sold, they are taken from the oldest lots first (first in, first out), and the realized P&amp;L is the sale proceeds minus the cost of exactly those shares — fees included. If a sale has no matching purchase in the file (because the export started too late), the tool says so instead of inventing a cost.</p>
+<pre><code>while (need &gt; 0 &amp;&amp; lots.length) {
+  const lot = lots[0], take = Math.min(lot.qty, need);
+  cost += take * lot.unitCost;
+  lot.qty -= take; need -= take;
+  if (lot.qty === 0) lots.shift();
+}
+pnl = proceeds - cost;</code></pre>
+
+    <h3>3. Views that answer real questions</h3>
+    <ul>
+      <li><strong>Headline:</strong> total realized P&amp;L, return on the cost of shares sold, gains vs. losses split, win rate and total fees.</li>
+      <li><strong>P&amp;L calendar:</strong> every trading day coloured by result, with weekly totals. Hover to see which stocks made or lost the money.</li>
+      <li><strong>Daily, weekly and monthly bar charts</strong> with a sortable table underneath.</li>
+      <li><strong>Return per stock</strong> with a diverging bar for quick comparison.</li>
+      <li><strong>Open positions:</strong> remaining shares, average cost, and unrealized P&amp;L once you type in a current price.</li>
+      <li>A toggle between Western (gains green) and East Asian (gains red) colour conventions.</li>
+    </ul>
+
+    <h2>Design decisions</h2>
+    <ul>
+      <li><strong>No server, no upload.</strong> Financial data is sensitive, so everything runs in the browser. You can even drop the file onto the page.</li>
+      <li><strong>No chart library.</strong> The charts are hand-built SVG, which keeps the page small and fast and gives full control over hover details.</li>
+      <li><strong>Honest scope.</strong> Splits, dividends and currency effects are explicitly listed as not included, so nobody mistakes the number for a tax report.</li>
+    </ul>
+
+    <h2>Outcome</h2>
+    <p>The analyzer turns a raw broker export into a clear trading diary in seconds: what was made, what was lost, when, and on which stock. The FIFO engine and parser are small, dependency-free JavaScript, so the same core could feed a tax estimate or a trade journal next.</p>
+
+    <nav class="next">
+      <a href="job-radar.html"><small>← Previous</small><span>NL Data Job Radar</span></a>
+      <a href="woning-scout.html" style="text-align:right"><small>Next →</small><span>Woning Scout</span></a>
+    </nav>
+  </article>
+</main>
+
+<footer class="footer"><div class="container">
+  <span>© <span id="year">2026</span> Hyerin Chung</span>
+  <span><a href="mailto:hyerinchung98@gmail.com">Email</a><a href="https://www.linkedin.com/in/hyerin-chung/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/hyerinchung" target="_blank" rel="noopener">GitHub</a></span>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

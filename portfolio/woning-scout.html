@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Woning Scout — Hyerin Chung</title>
+  <meta name="description" content="A safer way to hunt for a home in the Netherlands: search trusted platforms by city and budget, and check listings for scam signals.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .demo-frame { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow); }
+    .demo-frame .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--muted); }
+    .demo-frame .dots { display: flex; gap: 6px; } .demo-frame .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+    .demo-frame iframe { display: block; width: 100%; height: 900px; border: 0; }
+    @media (max-width: 600px) { .demo-frame iframe { height: 680px; } }
+  </style>
+</head>
+<body>
+<nav class="nav"><div class="container">
+  <a class="brand" href="../">Hyerin Chung<span>.</span></a>
+  <ul><li><a href="../#work">Work</a></li><li><a href="../#about">About</a></li><li><a href="../#contact">Contact</a></li></ul>
+</div></nav>
+
+<main class="container">
+  <header class="article-head">
+    <a class="back" href="../#work">← All projects</a>
+    <div class="tags"><span class="tag live">Live demo</span><span class="tag">Housing</span><span class="tag">Fraud prevention</span><span class="tag">JavaScript</span></div>
+    <h1>Woning Scout: safer house hunting in the Netherlands</h1>
+    <p class="lede">The Dutch housing market is tight, and scammers know it. Woning Scout searches only trusted platforms and checks a listing for the classic fraud patterns before you send any money.</p>
+    <dl class="meta-row">
+      <div><dt>Type</dt><dd>Browser app</dd></div>
+      <div><dt>Covers</dt><dd>14 cities · rent and buy</dd></div>
+      <div><dt>Scam rules</dt><dd>8 weighted signals + domain lists</dd></div>
+      <div><dt>Stack</dt><dd>Vanilla JavaScript · SVG map</dd></div>
+    </dl>
+    <p style="margin-top:28px"><a class="btn" href="../demos/woning-scout/" target="_blank" rel="noopener">Open the demo in a new tab ↗</a></p>
+  </header>
+
+  <div class="demo-frame">
+    <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>Try "Try a scam example" in the scam check</span></div>
+    <iframe src="../demos/woning-scout/" title="Woning Scout demo" loading="lazy"></iframe>
+  </div>
+
+  <article class="prose">
+    <h2>The problem</h2>
+    <p>Newcomers to the Netherlands search in a language they may not read, on a market where good homes disappear in hours. Rental fraud follows a familiar script: a cheap, beautiful flat; a landlord who is "abroad"; no viewing; "just transfer the deposit and I'll post you the keys". The warning signs are well known — but easy to miss when you are in a hurry.</p>
+
+    <h2>What it does</h2>
+    <h3>1. One search, trusted platforms only</h3>
+    <ul>
+      <li>Pick rent or buy, set a budget with a dual range slider, and choose cities from chips or by clicking the map.</li>
+      <li>For every city the tool builds ready-made search links for Pararius, Funda, Huurwoningen and Kamernet (rent) or Funda and Jaap (buy), with the price range filled in.</li>
+      <li>Only platforms on an allow-list are ever suggested.</li>
+    </ul>
+
+    <h3>2. Scam check</h3>
+    <p>Paste a listing link and, optionally, the description or the landlord's message. The checker combines two layers:</p>
+    <ul>
+      <li><strong>Domain rules.</strong> Strict mode allows only known platforms. Marketplaces and messaging links with frequent scam reports are always excluded, and look-alike (punycode) domains are flagged.</li>
+      <li><strong>Text signals</strong>, each with a weight: untraceable payment methods, money before a viewing or contract, a landlord abroad, keys by post, moving to WhatsApp or Telegram, pressure to decide fast, a free personal email address, and requests for a passport or BSN copy. Patterns cover both English and Dutch phrasing.</li>
+    </ul>
+    <p>The result is one of three clear verdicts — <em>excluded</em>, <em>be careful</em> or <em>no obvious signals</em> — with every reason listed in plain language. Even a clean result reminds the user to view in person and pay only into the Dutch bank account named in a signed contract.</p>
+
+    <h2>Design decisions</h2>
+    <ul>
+      <li><strong>Explainable over clever.</strong> Every flag says exactly why it fired, so users learn the patterns instead of trusting a black box.</li>
+      <li><strong>Deny by default.</strong> An unknown site is excluded rather than given the benefit of the doubt — the cost of a missed scam is far higher than a missed listing.</li>
+      <li><strong>Bilingual rules.</strong> Scam messages arrive in English and Dutch ("waarborg", "bezichtiging", "sleutel opsturen"), so the patterns match both.</li>
+      <li>The original version could also ask Claude for a second-opinion risk assessment. This public demo keeps the transparent rule-based check, which runs entirely in the browser.</li>
+    </ul>
+
+    <h2>Outcome</h2>
+    <p>Woning Scout turns the advice scattered across fraud-prevention pages into a one-minute check, and narrows the search to platforms where listings are vetted. It does not replace common sense, but it puts the most important warning signs in front of people at the moment they are most likely to ignore them.</p>
+
+    <nav class="next">
+      <a href="degiro-pnl.html"><small>← Previous</small><span>DEGIRO P&amp;L Analyzer</span></a>
+      <a href="ai_chatbot.html" style="text-align:right"><small>Next →</small><span>AI Troubleshooting Chatbot</span></a>
+    </nav>
+  </article>
+</main>
+
+<footer class="footer"><div class="container">
+  <span>© <span id="year">2026</span> Hyerin Chung</span>
+  <span><a href="mailto:hyerinchung98@gmail.com">Email</a><a href="https://www.linkedin.com/in/hyerin-chung/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/hyerinchung" target="_blank" rel="noopener">GitHub</a></span>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

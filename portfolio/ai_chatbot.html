@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Troubleshooting Chatbot — Hyerin Chung</title>
+  <meta name="description" content="A retrieval-augmented troubleshooting chatbot: question refinement, semantic search with Sentence Transformers and FAISS, and an LLM fallback.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .flow text { font-family: var(--sans); }
+    .flow .box { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; }
+    .flow .box.key { fill: var(--accent); stroke: var(--accent); }
+    .flow .t { font-size: 14px; fill: var(--ink); text-anchor: middle; font-weight: 500; }
+    .flow .t.inv { fill: var(--accent-ink); }
+    .flow .s { font-size: 11.5px; fill: var(--muted); text-anchor: middle; }
+    .flow .arr { stroke: var(--ink-2); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+  </style>
+</head>
+<body>
+<nav class="nav"><div class="container">
+  <a class="brand" href="../">Hyerin Chung<span>.</span></a>
+  <ul><li><a href="../#work">Work</a></li><li><a href="../#about">About</a></li><li><a href="../#contact">Contact</a></li></ul>
+</div></nav>
+
+<main class="container">
+  <header class="article-head">
+    <a class="back" href="../#work">← All projects</a>
+    <div class="tags"><span class="tag">NLP</span><span class="tag">RAG</span><span class="tag">Sentence-Transformers</span><span class="tag">FAISS</span></div>
+    <h1>AI Troubleshooting Chatbot</h1>
+    <p class="lede">A support chatbot that helps users fix common product issues step by step. It searches a knowledge base by meaning, not keywords, and only falls back to a general language model when nothing relevant is found.</p>
+    <dl class="meta-row">
+      <div><dt>Type</dt><dd>Retrieval-augmented chatbot</dd></div>
+      <div><dt>Retrieval</dt><dd>Vector search (cosine)</dd></div>
+      <div><dt>Stack</dt><dd>Python · Sentence-Transformers · FAISS · GPT</dd></div>
+    </dl>
+  </header>
+
+  <div class="hero-img"><img src="../images/chatbot_head.jpg" alt="Illustration of an AI chatbot"></div>
+
+  <article class="prose">
+    <h2>What is an AI chatbot?</h2>
+    <p>AI chatbots hold human-like conversations through natural language processing. From virtual assistants like Siri and Alexa to customer-support bots, they make help available instantly and at any hour. This project is a troubleshooting chatbot that guides users through common product issues with clear, step-by-step answers grounded in the company's own documentation.</p>
+
+    <h2>How the chatbot generates an answer</h2>
+    <figure class="chart">
+      <svg class="flow" viewBox="0 0 720 470" role="img" aria-label="Flow: user question, question refinement, vector search, then RAG answer if the match score is high enough or GPT answer otherwise, then generate answer.">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#4a403b"/></marker></defs>
+        <rect class="box" x="260" y="10" width="200" height="50" rx="10"/><text class="t" x="360" y="40">User question</text>
+        <rect class="box" x="260" y="96" width="200" height="56" rx="10"/><text class="t" x="360" y="120">Question refinement</text><text class="s" x="360" y="139">rewrite into a clear query</text>
+        <rect class="box key" x="260" y="188" width="200" height="56" rx="10"/><text class="t inv" x="360" y="212">Vector search</text><text class="s" x="360" y="231" style="fill:#f0c9c0">top matches + similarity score</text>
+        <rect class="box" x="60" y="300" width="230" height="56" rx="10"/><text class="t" x="175" y="324">RAG response</text><text class="s" x="175" y="343">answer from retrieved documents</text>
+        <rect class="box" x="430" y="300" width="230" height="56" rx="10"/><text class="t" x="545" y="324">GPT response</text><text class="s" x="545" y="343">general LLM answer</text>
+        <rect class="box" x="260" y="404" width="200" height="50" rx="10"/><text class="t" x="360" y="434">Generate answer</text>
+        <path class="arr" d="M360 60 V92"/><path class="arr" d="M360 152 V184"/>
+        <path class="arr" d="M300 244 C260 270 190 272 178 296"/><path class="arr" d="M420 244 C460 270 530 272 542 296"/>
+        <text class="s" x="214" y="276" style="font-weight:600;fill:#7b1e26">score ≥ threshold</text>
+        <text class="s" x="508" y="276">score &lt; threshold</text>
+        <path class="arr" d="M175 356 C175 390 260 400 300 404"/><path class="arr" d="M545 356 C545 390 460 400 420 404"/>
+      </svg>
+      <figcaption>The answer path depends on how well the knowledge base matches the question.</figcaption>
+    </figure>
+    <ol>
+      <li><strong>Question refinement.</strong> Users write things like "it won't turn on after update??". The question is rewritten into a clean, self-contained query so the search has the best chance of matching.</li>
+      <li><strong>Vector search.</strong> The refined question is embedded and compared with every document chunk in the knowledge base. The search returns the closest chunks and their similarity scores.</li>
+      <li><strong>RAG response.</strong> If the best score is above a threshold, the retrieved chunks are passed to the language model as context. The answer is then grounded in the company's own instructions — retrieval-augmented generation.</li>
+      <li><strong>GPT fallback.</strong> If nothing scores high enough, the bot answers from the language model's general knowledge instead of forcing an irrelevant document into the answer.</li>
+    </ol>
+
+    <h2>What is vector embedding?</h2>
+    <p>Vector embedding represents information — words, sentences, images or whole documents — as points in a multi-dimensional space. Each item becomes a list of numbers that captures its meaning, so a machine can compare items by measuring the distance between them.</p>
+<pre><code>"cat"    → [0.2, 0.7, …]
+"dog"    → [0.3, 0.6, …]   # close to "cat"
+"banana" → [0.9, 0.1, …]   # far from both</code></pre>
+    <p>For a deeper look at how embeddings work, and why they beat keyword matching, see my <a href="text_embedding.html">Text Embedding explainer</a>.</p>
+
+    <h2>Semantic search with Sentence Transformers and FAISS</h2>
+<pre><code>from sentence_transformers import SentenceTransformer
+import faiss
+
+# 1. Load a sentence embedding model
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+# 2. A sample corpus of documents
+documents = [
+    "Python is a programming language.",
+    "The Eiffel Tower is in Paris.",
+    "Cats are great pets.",
+    "Machine learning enables computers to learn from data.",
+]
+
+# 3. Convert documents to embeddings
+document_embeddings = model.encode(documents)
+
+# 4. Inner-product index = cosine similarity once vectors are normalized
+dimension = document_embeddings.shape[1]
+index = faiss.IndexFlatIP(dimension)
+faiss.normalize_L2(document_embeddings)
+index.add(document_embeddings)
+
+# 5. Encode the user query and search
+query = "What is machine learning?"
+query_embedding = model.encode([query])
+faiss.normalize_L2(query_embedding)
+distances, indices = index.search(query_embedding, 2)
+
+for i in range(2):
+    print(f"{i+1}: {documents[indices[0][i]]} (Score: {distances[0][i]:.4f})")</code></pre>
+
+    <h3>Result</h3>
+<pre><code>Query: What is machine learning?
+
+Top results:
+1: Machine learning enables computers to learn from data. (Score: 0.9123)
+2: Python is a programming language. (Score: 0.5348)</code></pre>
+    <p>The right document wins by a wide margin (0.91 vs. 0.53), even though the query and the document share only two words. That gap is what the threshold in the flow above relies on: a strong match goes to the RAG path, a weak one to the fallback.</p>
+
+    <h2>Design choices</h2>
+    <ul>
+      <li><strong>all-MiniLM-L6-v2</strong> is small and fast (384 dimensions) while still giving good semantic matches — a good fit for a support bot that must answer quickly.</li>
+      <li><strong>FAISS IndexFlatIP</strong> does an exact search. For a knowledge base of a few thousand chunks it is fast enough; an approximate index (IVF or HNSW) would be the next step at larger scale.</li>
+      <li><strong>Normalizing vectors</strong> turns the inner product into cosine similarity, so scores are comparable across questions and a single threshold works.</li>
+    </ul>
+
+    <h2>Conclusion</h2>
+    <p>This chatbot shows how modern NLP — vector embeddings, semantic search and retrieval-augmented generation — turns a pile of support documents into a helpful assistant. Sentence Transformers and FAISS let it understand what users mean, not just what they type, and the score threshold keeps answers grounded in real documentation whenever it exists. As language models improve, this pattern of "retrieve first, then generate" remains one of the most reliable ways to build assistants people can trust.</p>
+
+    <nav class="next">
+      <a href="woning-scout.html"><small>← Previous</small><span>Woning Scout</span></a>
+      <a href="bank_churn.html" style="text-align:right"><small>Next →</small><span>Bank Churn Prediction</span></a>
+    </nav>
+  </article>
+</main>
+
+<footer class="footer"><div class="container">
+  <span>© <span id="year">2026</span> Hyerin Chung</span>
+  <span><a href="mailto:hyerinchung98@gmail.com">Email</a><a href="https://www.linkedin.com/in/hyerin-chung/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/hyerinchung" target="_blank" rel="noopener">GitHub</a></span>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

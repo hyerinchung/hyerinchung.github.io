@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text Embedding — Hyerin Chung</title>
+  <meta name="description" content="How text becomes vectors: bag-of-words, TF-IDF, word embeddings and sentence transformers, tested on airline tweets.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="container">
+  <a class="brand" href="../">Hyerin Chung<span>.</span></a>
+  <ul><li><a href="../#work">Work</a></li><li><a href="../#about">About</a></li><li><a href="../#contact">Contact</a></li></ul>
+</div></nav>
+
+<main class="container">
+  <header class="article-head">
+    <a class="back" href="../#work">← All projects</a>
+    <div class="tags"><span class="tag">Explainer</span><span class="tag">NLP</span><span class="tag">scikit-learn</span></div>
+    <h1>Text Embedding, explained with tweets</h1>
+    <p class="lede">Machine learning models only understand numbers. Text embedding turns words, sentences and documents into vectors that keep their meaning — the foundation of search, chatbots and sentiment analysis.</p>
+    <dl class="meta-row">
+      <div><dt>Type</dt><dd>Explainer + experiment</dd></div>
+      <div><dt>Data</dt><dd>Short airline tweets</dd></div>
+      <div><dt>Stack</dt><dd>Python · scikit-learn</dd></div>
+      <div><dt>Reading time</dt><dd>7 minutes</dd></div>
+    </dl>
+  </header>
+
+  <div class="hero-img"><img src="../images/twitter_card_image.jpg" alt="Illustration of social media posts"></div>
+
+  <article class="prose">
+    <h2>Introduction</h2>
+    <p>Text embedding converts words, sentences or whole documents into lists of numbers called <strong>vectors</strong>. A good embedding puts texts with similar meaning close together, so a model can compare them with simple math. This makes it possible to search by meaning, cluster opinions, translate, or classify sentiment.</p>
+
+    <h2>How we measure "close": cosine similarity</h2>
+    <p>Once two texts are vectors, we compare the angle between them. <strong>Cosine similarity</strong> is 1 when the vectors point the same way, 0 when they share nothing, and negative when they point in opposite directions. It ignores length, so a long tweet and a short tweet about the same thing can still match.</p>
+<pre><code>cos(A, B) = (A · B) / (‖A‖ · ‖B‖)</code></pre>
+
+    <h2>Four generations of text embeddings</h2>
+    <h3>1. Bag of words</h3>
+    <p>Count how often each word appears. Simple and transparent, but every word is its own dimension and word order is lost.</p>
+    <h3>2. TF-IDF</h3>
+    <p>Like bag of words, but rare words get more weight and common ones ("the", "my") get less. Still the go-to baseline for keyword search.</p>
+    <h3>3. Word embeddings (Word2Vec, GloVe)</h3>
+    <p>Each word gets a dense vector of a few hundred numbers, learned from how words appear together in huge amounts of text. Similar words end up close: "film" sits near "movie". A sentence can be represented by averaging its word vectors.</p>
+    <h3>4. Sentence transformers</h3>
+    <p>Transformer models such as <code>all-MiniLM-L6-v2</code> read the whole sentence at once, including word order and context, and output one vector per sentence. This is what powers modern semantic search and the retrieval step in my <a href="ai_chatbot.html">AI chatbot</a>.</p>
+
+    <h2>Experiment: which tweets are similar?</h2>
+    <p>I took four short tweets and one query, embedded them with bag-of-words and TF-IDF, and ranked the tweets by cosine similarity to the query.</p>
+<pre><code>from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+tweets = [
+    "My flight got delayed again, worst airline ever",
+    "Delayed flight and lost luggage. Never flying with them again",
+    "Loved the crew on my flight today, great service",
+    "The new phone camera is amazing",
+]
+query = "Terrible airline, my flight was delayed for hours"
+
+for name, vec in (("Bag of words", CountVectorizer()), ("TF-IDF", TfidfVectorizer())):
+    m = vec.fit_transform(tweets + [query])
+    sims = cosine_similarity(m[-1], m[:-1]).ravel()</code></pre>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Tweet</th><th>Bag of words</th><th>TF-IDF</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>My flight got delayed again, worst airline ever</td><td>0.500</td><td>0.328</td></tr>
+          <tr><td>Loved the crew on my flight today, great service</td><td>0.236</td><td>0.116</td></tr>
+          <tr><td>Delayed flight and lost luggage. Never flying with them again</td><td>0.224</td><td>0.109</td></tr>
+          <tr><td>The new phone camera is amazing</td><td>0.000</td><td>0.000</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What the numbers show</h3>
+    <ul>
+      <li>Both methods correctly put the obvious match first and the unrelated phone tweet last.</li>
+      <li>But both rank the <strong>happy</strong> tweet ("Loved the crew… great service") <strong>above</strong> the angry one about delays and lost luggage. Why? It shares the words "my" and "flight" with the query. Word overlap is not the same as meaning.</li>
+      <li>The problem gets worse with synonyms. "The movie was fantastic" and "I loved this film" mean nearly the same thing, yet their TF-IDF cosine similarity is exactly <strong>0.0</strong> because they share no words.</li>
+    </ul>
+
+    <blockquote>Sparse vectors match words. Dense embeddings match meaning.</blockquote>
+
+    <p>This is exactly the gap dense embeddings were designed to close. A sentence transformer learns from millions of sentence pairs that "film" and "movie" are related and that "delayed flight" and "lost luggage" are both complaints, so it can group texts by intent and sentiment rather than by shared vocabulary.</p>
+
+    <h2>Choosing an embedding</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Method</th><th>Strength</th><th>Weakness</th><th>Use it for</th></tr></thead>
+        <tbody>
+          <tr><td>Bag of words / TF-IDF</td><td style="text-align:left">Fast, explainable, no training</td><td style="text-align:left">Misses synonyms and context</td><td style="text-align:left">Keyword search, baselines</td></tr>
+          <tr><td>Word2Vec / GloVe</td><td style="text-align:left">Captures word similarity</td><td style="text-align:left">One vector per word, ignores context</td><td style="text-align:left">Lightweight similarity, features</td></tr>
+          <tr><td>Sentence transformers</td><td style="text-align:left">Meaning of whole sentences</td><td style="text-align:left">Needs a model and more compute</td><td style="text-align:left">Semantic search, RAG, clustering</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Conclusion</h2>
+    <p>Text embedding is how language becomes something a model can calculate with. Counting-based methods like bag of words and TF-IDF are fast and transparent, and they work well when the exact words matter. The tweet experiment shows their limit: they judge similarity by shared vocabulary, so a positive tweet can look closer to a complaint than another complaint does, and synonyms score zero.</p>
+    <p>For anything that depends on meaning — semantic search, chatbots, grouping customer feedback — dense sentence embeddings are the better tool. A practical approach is to start with TF-IDF as a baseline, then move to a sentence transformer and check that it actually improves the results on your own data.</p>
+
+    <nav class="next">
+      <a href="bank_churn.html"><small>← Previous</small><span>Bank Churn Prediction</span></a>
+      <a href="basic_neural_network.html" style="text-align:right"><small>Next →</small><span>The Basics of Neural Networks</span></a>
+    </nav>
+  </article>
+</main>
+
+<footer class="footer"><div class="container">
+  <span>© <span id="year">2026</span> Hyerin Chung</span>
+  <span><a href="mailto:hyerinchung98@gmail.com">Email</a><a href="https://www.linkedin.com/in/hyerin-chung/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/hyerinchung" target="_blank" rel="noopener">GitHub</a></span>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

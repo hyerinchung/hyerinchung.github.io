@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SI Forecast Desk — Hyerin Chung</title>
+  <meta name="description" content="Do machine-learned stock forecasts beat simple human trading rules? 11 models, 16 tickers, five horizons, walk-forward tested over 15 years.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .wf { display: grid; gap: 6px; margin: 8px 0; font: 12.5px var(--mono); }
+    .wf div { display: flex; align-items: center; }
+    .wf .l { width: 64px; color: var(--muted); flex: none; }
+    .wf .tr { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); border-radius: 4px 0 0 4px; padding: 4px 10px; white-space: nowrap; overflow: hidden; }
+    .wf .te { background: var(--accent); color: var(--accent-ink); border-radius: 0 4px 4px 0; padding: 4px 8px; min-width: 64px; text-align: center; }
+    .pipeline { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+    .pipeline div { flex: 1 1 120px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .pipeline b { display: block; font-size: 14px; }
+    .pipeline span { font-size: 12.5px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<nav class="nav"><div class="container">
+  <a class="brand" href="../">Hyerin Chung<span>.</span></a>
+  <ul><li><a href="../#work">Work</a></li><li><a href="../#about">About</a></li><li><a href="../#contact">Contact</a></li></ul>
+</div></nav>
+
+<main class="container">
+  <header class="article-head">
+    <a class="back" href="../#work">← All projects</a>
+    <div class="tags"><span class="tag">Forecasting</span><span class="tag">Backtesting</span><span class="tag">LightGBM · XGBoost · LSTM · ARIMA</span><span class="tag">Dashboard</span></div>
+    <h1>SI Forecast Desk: can machines beat human trading rules?</h1>
+    <p class="lede">I built a forecasting system and a trading-desk dashboard to answer one question fairly: do machine-learned forecasts (SI) predict the direction of stock prices better than the simple rules people actually use? The answer is yes — by a hair — and not by enough to make money.</p>
+    <dl class="meta-row">
+      <div><dt>Universe</dt><dd>16 US tech &amp; growth stocks</dd></div>
+      <div><dt>Horizons</dt><dd>1 min · 5 min · 30 min · 1 h · 1 day</dd></div>
+      <div><dt>Models</dt><dd>11 (8 machine, 2 human rules, 1 baseline)</dd></div>
+      <div><dt>Longest test</dt><dd>2012–2026 · 43,345 forecasts</dd></div>
+    </dl>
+  </header>
+
+  <article class="prose">
+
+    <div class="stats">
+      <div class="stat"><b>51.8%</b><span>best machine hit rate over 15 years (logistic regression)</span></div>
+      <div class="stat"><b>49.7%</b><span>moving-average chart rule, same period</span></div>
+      <div class="stat"><b>+20.5%</b><span>best model, yearly return after costs</span></div>
+      <div class="stat"><b>+42.6%</b><span>simply holding all 16 stocks</span></div>
+    </div>
+
+    <h2>The question</h2>
+    <p>Machine-learning forecasts are often sold as an edge over human judgement. I wanted to test that claim properly: same stocks, same data, same rules for scoring, and no peeking at the future.</p>
+    <ul>
+      <li><strong>Stocks:</strong> SNOW, TSLA, INTC, PANW, SPCX, GOOGL, AMD, SNDK, NVDA, SMCI, MU, DELL, ORCL, NBIS, META and MRNA.</li>
+      <li><strong>Horizons:</strong> the price 1 minute, 5 minutes, 30 minutes, 1 hour and 1 day ahead.</li>
+      <li><strong>The "human" side:</strong> there is no public record of analysts' minute-by-minute calls, so I used the two rules people use most: a <strong>moving-average rule</strong> (up if the 5-bar average is above the 20-bar average) and <strong>momentum</strong> (the last move continues). An <strong>always-up</strong> baseline completes the field.</li>
+    </ul>
+
+    <h2>How the system works</h2>
+    <div class="pipeline">
+      <div><b>Data</b><span>daily &amp; intraday bars, index ETFs, futures, options</span></div>
+      <div><b>Features</b><span>only values known at forecast time</span></div>
+      <div><b>Train</b><span>on the window just before</span></div>
+      <div><b>Forecast</b><span>next-bar return</span></div>
+      <div><b>Score</b><span>hit rate, p-values, P&amp;L after costs</span></div>
+    </div>
+
+    <h3>Features</h3>
+    <ul>
+      <li><strong>Own stock:</strong> recent returns, 5- and 20-bar momentum, volatility ratio, distance from the 20-day average, RSI, overnight gap, intraday range and volume spikes.</li>
+      <li><strong>Market:</strong> same-bar returns of SPY, QQQ, SOXX (semiconductors) and XLK (tech).</li>
+      <li><strong>Cross-stock influence:</strong> the other stocks' latest moves, plus a <em>graph message</em> — their moves weighted by 60-day correlation. The daily LightGBM model ranked these among its most-used inputs. (MRNA, a biotech, uses only its own data and the market.)</li>
+      <li><strong>Trading-skill signals:</strong> momentum bursts, market breadth (share of stocks in an uptrend) and pair-spread z-scores.</li>
+    </ul>
+    <p>Returns are divided by each stock's recent volatility so that a calm stock and a volatile one are scored on the same scale.</p>
+
+    <h3>Models</h3>
+    <p>LightGBM (with and without cross-stock features), XGBoost, random forest, logistic regression, ridge regression, an LSTM, ARIMA and a median consensus — against the moving-average rule, momentum and always-up.</p>
+
+    <h3>Walk-forward validation</h3>
+    <p>Every model is trained only on a past window, forecasts the next block, is scored, and then the window slides forward. Nothing from the future can leak into training.</p>
+    <div class="wf" aria-label="Walk-forward diagram">
+      <div><span class="l">round 1</span><span class="tr" style="width:55%">train 250 days</span><span class="te">test</span></div>
+      <div><span class="l">round 2</span><span class="tr" style="margin-left:6%;width:55%">train 250 days</span><span class="te">test</span></div>
+      <div><span class="l">round 3</span><span class="tr" style="margin-left:12%;width:55%">train 250 days</span><span class="te">test</span></div>
+    </div>
+    <p>Intraday forecasts never cross the market close, so overnight gaps don't flatter the results. The daily models retrain every five trading days.</p>
+
+    <h3>Fair scoring</h3>
+    <ul>
+      <li><strong>Hit rate:</strong> how often the forecast direction is right. 50% is a coin flip.</li>
+      <li><strong>p-values per day, not per row:</strong> stocks move together, so 16 forecasts on one day are not 16 independent tests.</li>
+      <li><strong>Multiple-testing correction</strong> (Holm and Benjamini-Hochberg): with this many models and horizons, something always looks good by luck.</li>
+      <li><strong>Profit after costs:</strong> 0.02% per trade for 1–5 minutes, 0.05% for 30 minutes–1 hour, 0.10% for daily.</li>
+    </ul>
+
+    <h2>Results: 15 years of daily forecasts</h2>
+    <p>The longest test runs from January 2012 to September 2026: 3,706 trading days and 43,345 forecasts.</p>
+    <figure class="chart"><!--CHART:SIHIT--><svg viewBox="0 0 680 334" role="img" font-family="Inter, system-ui, sans-serif"><text x="178" y="27.0" font-size="13" fill="#221b19" text-anchor="end">Always up (baseline)</text><rect x="190" y="13" width="369.6" height="20" rx="4" fill="#7a6d64"/><text x="567.6" y="27.0" font-size="13" font-weight="600" fill="#221b19">52.4%</text><text x="178" y="61.0" font-size="13" fill="#221b19" text-anchor="end">Logistic regression</text><rect x="190" y="47" width="316.7" height="20" rx="4" fill="#7b1e26"/><text x="514.7" y="61.0" font-size="13" font-weight="600" fill="#221b19">51.8%</text><text x="178" y="95.0" font-size="13" fill="#221b19" text-anchor="end">Ridge + cross-stock</text><rect x="190" y="81" width="255.4" height="20" rx="4" fill="#7b1e26"/><text x="453.4" y="95.0" font-size="13" font-weight="600" fill="#221b19">51.0%</text><text x="178" y="129.0" font-size="13" fill="#221b19" text-anchor="end">Random forest</text><rect x="190" y="115" width="250.3" height="20" rx="4" fill="#7b1e26"/><text x="448.3" y="129.0" font-size="13" font-weight="600" fill="#221b19">51.0%</text><text x="178" y="163.0" font-size="13" fill="#221b19" text-anchor="end">XGBoost</text><rect x="190" y="149" width="249.5" height="20" rx="4" fill="#7b1e26"/><text x="447.5" y="163.0" font-size="13" font-weight="600" fill="#221b19">51.0%</text><text x="178" y="197.0" font-size="13" fill="#221b19" text-anchor="end">LightGBM + cross-stock</text><rect x="190" y="183" width="249.5" height="20" rx="4" fill="#7b1e26"/><text x="447.5" y="197.0" font-size="13" font-weight="600" fill="#221b19">51.0%</text><text x="178" y="231.0" font-size="13" fill="#221b19" text-anchor="end">LightGBM (own stock)</text><rect x="190" y="217" width="195.7" height="20" rx="4" fill="#d9a9a0"/><text x="393.7" y="231.0" font-size="13" font-weight="600" fill="#221b19">50.3%</text><text x="178" y="265.0" font-size="13" fill="#221b19" text-anchor="end">Moving-average rule</text><rect x="190" y="251" width="144.5" height="20" rx="4" fill="#b8a28c"/><text x="342.5" y="265.0" font-size="13" font-weight="600" fill="#221b19">49.7%</text><text x="178" y="299.0" font-size="13" fill="#221b19" text-anchor="end">Momentum rule</text><rect x="190" y="285" width="126.8" height="20" rx="4" fill="#b8a28c"/><text x="324.8" y="299.0" font-size="13" font-weight="600" fill="#221b19">49.5%</text><line x1="358.0" x2="358.0" y1="6" y2="316" stroke="#221b19" stroke-dasharray="4 3"/><text x="358.0" y="330" font-size="11.5" fill="#7a6d64" text-anchor="middle">50% = coin flip</text></svg><!--/CHART--><figcaption>Direction hit rate, 2012–2026. Bars start at 48% to make small gaps visible. Five machine models are significantly above 50% after Holm correction (p &lt; 0.05); neither human rule is. Always-up wins because these stocks rose a lot.</figcaption></figure>
+    <p>Most machine models were right <strong>51–52%</strong> of the time; the human rules were slightly <em>worse</em> than a coin flip. That difference is real — it survives the multiple-testing correction — but it is small. And notice the always-up baseline at 52.4%: in a strong bull market, "it will go up" is very hard to beat.</p>
+
+    <figure class="chart"><!--CHART:SIYEAR--><svg viewBox="0 0 680 320" role="img" font-family="Inter, system-ui, sans-serif"><line x1="48" x2="666" y1="290.0" y2="290.0" stroke="#e7ddcd"/><text x="40" y="294.0" font-size="11" fill="#7a6d64" text-anchor="end">47%</text><line x1="48" x2="666" y1="227.5" y2="227.5" stroke="#e7ddcd"/><text x="40" y="231.5" font-size="11" fill="#7a6d64" text-anchor="end">49%</text><line x1="48" x2="666" y1="165.0" y2="165.0" stroke="#e7ddcd"/><text x="40" y="169.0" font-size="11" fill="#7a6d64" text-anchor="end">51%</text><line x1="48" x2="666" y1="102.5" y2="102.5" stroke="#e7ddcd"/><text x="40" y="106.5" font-size="11" fill="#7a6d64" text-anchor="end">53%</text><line x1="48" x2="666" y1="40.0" y2="40.0" stroke="#e7ddcd"/><text x="40" y="44.0" font-size="11" fill="#7a6d64" text-anchor="end">55%</text><line x1="48" x2="666" y1="196.2" y2="196.2" stroke="#221b19" stroke-dasharray="4 3"/><text x="48.0" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2012</text><text x="136.3" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2014</text><text x="224.6" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2016</text><text x="312.9" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2018</text><text x="401.1" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2020</text><text x="489.4" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2022</text><text x="577.7" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2024</text><text x="666.0" y="312" font-size="11" fill="#7a6d64" text-anchor="middle">2026</text><polyline points="48.0,65.3 92.1,191.2 136.3,149.7 180.4,166.6 224.6,199.4 268.7,133.1 312.9,172.2 357.0,202.2 401.1,182.5 445.3,136.9 489.4,192.8 533.6,204.4 577.7,113.1 621.9,241.6 666.0,94.4" fill="none" stroke="#7b1e26" stroke-width="2.5" stroke-linejoin="round"/><circle cx="48.0" cy="65.3" r="3" fill="#7b1e26"/><circle cx="92.1" cy="191.2" r="3" fill="#7b1e26"/><circle cx="136.3" cy="149.7" r="3" fill="#7b1e26"/><circle cx="180.4" cy="166.6" r="3" fill="#7b1e26"/><circle cx="224.6" cy="199.4" r="3" fill="#7b1e26"/><circle cx="268.7" cy="133.1" r="3" fill="#7b1e26"/><circle cx="312.9" cy="172.2" r="3" fill="#7b1e26"/><circle cx="357.0" cy="202.2" r="3" fill="#7b1e26"/><circle cx="401.1" cy="182.5" r="3" fill="#7b1e26"/><circle cx="445.3" cy="136.9" r="3" fill="#7b1e26"/><circle cx="489.4" cy="192.8" r="3" fill="#7b1e26"/><circle cx="533.6" cy="204.4" r="3" fill="#7b1e26"/><circle cx="577.7" cy="113.1" r="3" fill="#7b1e26"/><circle cx="621.9" cy="241.6" r="3" fill="#7b1e26"/><circle cx="666.0" cy="94.4" r="3" fill="#7b1e26"/><line x1="48" x2="68" y1="14" y2="14" stroke="#7b1e26" stroke-width="2.5"/><text x="74" y="18" font-size="12" fill="#221b19">LightGBM + cross-stock</text><polyline points="48.0,202.8 92.1,180.0 136.3,245.3 180.4,239.7 224.6,183.4 268.7,232.8 312.9,227.2 357.0,180.0 401.1,139.4 445.3,238.4 489.4,216.9 533.6,220.9 577.7,172.5 621.9,186.9 666.0,222.5" fill="none" stroke="#b8a28c" stroke-width="2" stroke-linejoin="round"/><line x1="227.2" x2="247.2" y1="14" y2="14" stroke="#b8a28c" stroke-width="2"/><text x="253.2" y="18" font-size="12" fill="#221b19">Moving-average rule</text><polyline points="48.0,220.6 92.1,71.6 136.3,99.4 180.4,164.1 224.6,74.7 268.7,47.2 312.9,135.6 357.0,79.7 401.1,53.1 445.3,107.5 489.4,281.2 533.6,79.4 577.7,136.9 621.9,118.4 666.0,152.2" fill="none" stroke="#7a6d64" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round"/><line x1="386.59999999999997" x2="406.59999999999997" y1="14" y2="14" stroke="#7a6d64" stroke-width="1.5" stroke-dasharray="5 4"/><text x="412.59999999999997" y="18" font-size="12" fill="#221b19">Always up</text></svg><!--/CHART--><figcaption>Hit rate by year: LightGBM with cross-stock features vs. the moving-average rule and always-up.</figcaption></figure>
+
+    <h3>Does it make money?</h3>
+    <figure class="chart"><!--CHART:SIRET--><svg viewBox="0 0 680 318" role="img" font-family="Inter, system-ui, sans-serif"><text x="178" y="27.0" font-size="13" fill="#221b19" text-anchor="end">Hold all 16 stocks</text><rect x="190" y="13" width="420.0" height="20" rx="4" fill="#7a6d64"/><text x="618.0" y="27.0" font-size="13" font-weight="600" fill="#221b19">+42.6%</text><text x="178" y="61.0" font-size="13" fill="#221b19" text-anchor="end">Logistic regression</text><rect x="190" y="47" width="202.3" height="20" rx="4" fill="#7b1e26"/><text x="400.3" y="61.0" font-size="13" font-weight="600" fill="#221b19">+20.5%</text><text x="178" y="95.0" font-size="13" fill="#221b19" text-anchor="end">Moving-average rule</text><rect x="190" y="81" width="181.9" height="20" rx="4" fill="#b8a28c"/><text x="379.9" y="95.0" font-size="13" font-weight="600" fill="#221b19">+18.5%</text><text x="178" y="129.0" font-size="13" fill="#221b19" text-anchor="end">Random forest</text><rect x="190" y="115" width="177.9" height="20" rx="4" fill="#7b1e26"/><text x="375.9" y="129.0" font-size="13" font-weight="600" fill="#221b19">+18.1%</text><text x="178" y="163.0" font-size="13" fill="#221b19" text-anchor="end">Ridge + cross-stock</text><rect x="190" y="149" width="154.7" height="20" rx="4" fill="#7b1e26"/><text x="352.7" y="163.0" font-size="13" font-weight="600" fill="#221b19">+15.7%</text><text x="178" y="197.0" font-size="13" fill="#221b19" text-anchor="end">XGBoost</text><rect x="190" y="183" width="143.6" height="20" rx="4" fill="#7b1e26"/><text x="341.6" y="197.0" font-size="13" font-weight="600" fill="#221b19">+14.6%</text><text x="178" y="231.0" font-size="13" fill="#221b19" text-anchor="end">LightGBM + cross-stock</text><rect x="190" y="217" width="141.4" height="20" rx="4" fill="#7b1e26"/><text x="339.4" y="231.0" font-size="13" font-weight="600" fill="#221b19">+14.3%</text><text x="178" y="265.0" font-size="13" fill="#221b19" text-anchor="end">LightGBM (own stock)</text><rect x="190" y="251" width="89.4" height="20" rx="4" fill="#7b1e26"/><text x="287.4" y="265.0" font-size="13" font-weight="600" fill="#221b19">+9.1%</text><text x="178" y="299.0" font-size="13" fill="#221b19" text-anchor="end">Momentum rule</text><rect x="190" y="285" width="36.9" height="20" rx="4" fill="#b8a28c"/><text x="234.9" y="299.0" font-size="13" font-weight="600" fill="#221b19">+3.8%</text></svg><!--/CHART--><figcaption>Yearly return when buying only on an "up" forecast (long-only, after costs), 2012–2026.</figcaption></figure>
+    <p>No model came close to simply holding the 16 stocks. Even the best, logistic regression, earned about half of buy-and-hold, and every model had a <strong>negative alpha</strong> against holding. Long-short versions lost money after costs across the board.</p>
+    <p>One twist: the moving-average rule, despite its worse hit rate, earned more (+18.5% a year) than most machine models. Being right slightly more often is not the same as being right on the days that matter — a reminder that hit rate alone is not a trading strategy.</p>
+
+    <h3>Where the models did help: falling markets</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Strategy</th><th>2022 bear market</th><th>COVID crash 2020</th><th>Rest of the period</th></tr></thead>
+        <tbody>
+          <tr><td>Hold all 16 stocks</td><td>−36.2%</td><td>+16.1%</td><td>+52.0%</td></tr>
+          <tr class="best"><td>Logistic regression</td><td>−22.2%</td><td>+17.1%</td><td>+24.6%</td></tr>
+          <tr><td>Moving-average rule</td><td>−24.5%</td><td>+5.6%</td><td>+22.7%</td></tr>
+          <tr><td>LightGBM + cross-stock</td><td>−26.8%</td><td>+17.8%</td><td>+18.1%</td></tr>
+          <tr><td>XGBoost</td><td>−30.8%</td><td>+43.9%</td><td>+18.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In 2022, sitting in cash when the forecast said "down" cut losses by up to 14 points. In normal markets, though, missing the up-days cost far more than that.</p>
+
+    <h3>Intraday: 1 minute to 1 hour</h3>
+    <ul>
+      <li><strong>1 and 5 minutes:</strong> machines hit 51–51.5%, statistically significant — but trading costs were <strong>6 to 13 times</strong> the edge.</li>
+      <li><strong>30 minutes:</strong> ridge regression reached 52.4%, the best intraday result.</li>
+      <li><strong>1 hour:</strong> every machine model did worse than the baseline.</li>
+      <li>Of 40 model–horizon combinations, <strong>none</strong> passed the bar for real use (profitable at double costs, significant after correction, and a confirmed residual edge).</li>
+    </ul>
+    <p>Extra signals — news tone, futures and the VIX, volume, time-of-day effects — made the uncertainty bands better calibrated but did not meaningfully improve direction.</p>
+
+    <h2>The dashboard</h2>
+    <p>The results live in a trading-desk-style web app with four tabs:</p>
+    <ul>
+      <li><strong>Forecast:</strong> a watchlist with consensus forecasts for every horizon, a forecast chart with a 68% range band, a per-model price table showing each model's historical hit rate next to its call, and a 16 × 5 forecast matrix.</li>
+      <li><strong>Backtest:</strong> a scoreboard per horizon, model ranking, cumulative hit rate, a simulated P&amp;L with a cost slider, and a stock × model heatmap.</li>
+      <li><strong>Daily report:</strong> market snapshot, market-risk regime from distribution days, live forward-test scores and headlines per stock.</li>
+      <li><strong>Docs:</strong> the full method, from data to scoring, with a glossary.</li>
+    </ul>
+    <p>A separate live loop retrains the intraday models on a schedule, logs every forecast and scores it when the next bar closes — the most honest test of all, because nobody can tune it after the fact.</p>
+
+    <h2>Limitations</h2>
+    <ul>
+      <li><strong>Survivorship bias:</strong> the 16 stocks were chosen because they are successful today, which inflates buy-and-hold. The conclusion that models trail holding does not depend on this.</li>
+      <li><strong>Proxy humans:</strong> chart rules stand in for people. A real comparison would log a person's own daily calls.</li>
+      <li><strong>Missing data:</strong> order-book depth and quality news feeds need paid data.</li>
+    </ul>
+
+    <h2>Conclusion</h2>
+    <p>Machine forecasts <strong>do</strong> call the direction of these stocks slightly better than the rules people commonly use — about 51–52% against 49.5–49.7% over 15 years, and the gap is statistically real. But the edge is far too small to pay for trading: no model beat simply holding the stocks, and none of the 40 intraday setups was fit for real money.</p>
+    <p>The most valuable result is the method itself: walk-forward training, per-day significance tests, multiple-testing correction and cost-aware P&amp;L. That framework is what separates a real edge from a lucky backtest, and here it gave a clear, honest answer.</p>
+
+    <p class="callout"><span class="eyebrow">Disclaimer</span>A research project. Nothing here is investment advice, and the system never placed real orders.</p>
+
+    <nav class="next">
+      <a href="basic_neural_network.html"><small>← Previous</small><span>The Basics of Neural Networks</span></a>
+      <a href="job-radar.html" style="text-align:right"><small>Next →</small><span>NL Data Job Radar</span></a>
+    </nav>
+  </article>
+</main>
+
+<footer class="footer"><div class="container">
+  <span>© <span id="year">2026</span> Hyerin Chung</span>
+  <span><a href="mailto:hyerinchung98@gmail.com">Email</a><a href="https://www.linkedin.com/in/hyerin-chung/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/hyerinchung" target="_blank" rel="noopener">GitHub</a></span>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>
