@@ -26,7 +26,7 @@
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  background: var(--bg);
+  background: #ffffff;
   color: var(--ink);
   font-family: var(--sans);
   font-size: 16px;
@@ -45,7 +45,7 @@ a:hover { color: var(--accent-2); }
 /* ---------- nav ---------- */
 .nav {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(247, 244, 238, .92);
+  background: rgba(255, 255, 255, .92);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
