@@ -5,34 +5,35 @@
   var ROOT = new URL('../', script.src).href;
 
   var CSS = [
-    '.hcb-launch{position:fixed;right:24px;bottom:24px;z-index:1000;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 16px;border:0;border-radius:999px;background:#7a1d26;color:#fff;font:600 14.5px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 28px -10px rgba(122,29,38,.65),0 2px 6px rgba(22,24,29,.12);transition:transform .25s cubic-bezier(.2,.7,.2,1),background .2s,box-shadow .25s}',
+    '.hcb-launch{position:fixed;right:24px;bottom:24px;z-index:1000;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:#7a1d26;color:#fff;font:600 14.5px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 28px -10px rgba(122,29,38,.65),0 2px 6px rgba(22,24,29,.12);transition:transform .25s cubic-bezier(.2,.7,.2,1),background .2s,box-shadow .25s}',
     '.hcb-launch:hover{background:#94262f;transform:translateY(-2px);box-shadow:0 14px 32px -10px rgba(122,29,38,.7),0 2px 6px rgba(22,24,29,.12)}',
     '.hcb-launch:focus-visible{outline:3px solid #f4ebe9;outline-offset:2px}',
-    '.hcb-launch svg{width:22px;height:22px;flex:none}',
-    '.hcb-launch .hcb-dot{position:absolute;top:8px;left:34px;width:9px;height:9px;border-radius:50%;background:#7fd1a2;border:2px solid #7a1d26}',
-    '.hcb-launch[aria-expanded="true"] .hcb-dot{display:none}',
-    '.hcb-panel{position:fixed;right:24px;bottom:90px;z-index:1000;width:388px;height:min(600px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fff;border:1px solid #e2ddd3;border-radius:16px;box-shadow:0 30px 70px -24px rgba(22,24,29,.35),0 4px 12px rgba(22,24,29,.06);overflow:hidden;font-family:"IBM Plex Sans",system-ui,sans-serif;color:#16181d;transform-origin:bottom right;animation:hcb-in .28s cubic-bezier(.2,.7,.2,1)}',
+    '.hcb-launch svg{width:26px;height:26px}',
+    '.hcb-panel{position:fixed;right:24px;bottom:92px;z-index:1000;width:340px;height:min(500px,calc(100vh - 124px));display:flex;flex-direction:column;background:#fff;border:1px solid #e2ddd3;border-radius:16px;box-shadow:0 30px 70px -24px rgba(22,24,29,.35),0 4px 12px rgba(22,24,29,.06);overflow:hidden;font-family:"IBM Plex Sans",system-ui,sans-serif;color:#16181d;transform-origin:bottom right;animation:hcb-in .28s cubic-bezier(.2,.7,.2,1)}',
     '.hcb-panel[hidden]{display:none}',
     '@keyframes hcb-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}',
-    '.hcb-head{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;border-bottom:1px solid #e2ddd3;background:#fff}',
-    '.hcb-av{width:36px;height:36px;border-radius:8px;background:#7a1d26;color:#fff;display:grid;place-items:center;font:600 13px "IBM Plex Mono",monospace;flex:none}',
-    '.hcb-head b{display:block;font-size:15px;letter-spacing:-.01em}',
+    '.hcb-head{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid #e2ddd3;background:#fff}',
+    '.hcb-av{width:32px;height:32px;border-radius:8px;background:#7a1d26;color:#fff;display:grid;place-items:center;font:600 13px "IBM Plex Mono",monospace;flex:none}',
+    '.hcb-head b{display:block;font-size:14px;letter-spacing:-.01em}',
     '.hcb-head small{display:flex;align-items:center;gap:6px;font-size:12px;color:#6b6e76}',
     '.hcb-head small i{width:7px;height:7px;border-radius:50%;background:#2f6b4f}',
     '.hcb-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#3d4048;cursor:pointer;display:grid;place-items:center}',
     '.hcb-x:hover{background:#f4f1eb}',
     '.hcb-x:focus-visible,.hcb-chip:focus-visible,.hcb-send:focus-visible,.hcb-in:focus-visible{outline:2px solid #7a1d26;outline-offset:2px}',
-    '.hcb-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#faf9f6;scroll-behavior:smooth}',
-    '.hcb-msg{max-width:88%;padding:10px 13px;border-radius:12px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}',
+    '.hcb-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#faf9f6;scroll-behavior:smooth}',
+    '.hcb-msg{max-width:90%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}',
     '.hcb-bot{align-self:flex-start;background:#fff;border:1px solid #e2ddd3;border-top-left-radius:4px;color:#22252b}',
     '.hcb-user{align-self:flex-end;background:#7a1d26;color:#fff;border-top-right-radius:4px}',
     '.hcb-bot a{color:#7a1d26;font-weight:500;cursor:pointer}',
     '.hcb-bot .hcb-more{display:inline-block;margin-top:8px;font:500 12.5px "IBM Plex Mono",monospace;text-decoration:none}',
     '.hcb-bot .hcb-more:hover{text-decoration:underline}',
     '.hcb-typing{display:inline-flex;gap:4px;padding:13px 14px}',
+    '.hcb-caret{display:inline-block;width:7px;height:1.05em;margin-left:2px;vertical-align:-3px;background:#7a1d26;border-radius:1px;animation:hcb-blink .9s steps(2,start) infinite}',
+    '@keyframes hcb-blink{to{visibility:hidden}}',
     '.hcb-typing i{width:6px;height:6px;border-radius:50%;background:#b9b2a6;animation:hcb-b 1s infinite}',
     '.hcb-typing i:nth-child(2){animation-delay:.15s}.hcb-typing i:nth-child(3){animation-delay:.3s}',
     '@keyframes hcb-b{0%,80%,100%{opacity:.35;transform:none}40%{opacity:1;transform:translateY(-3px)}}',
+    '.hcb-sugg[hidden]{display:none}',
     '.hcb-sugg{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0;background:#fff;border-top:1px solid #e2ddd3}',
     '.hcb-chip{font:500 12.5px "IBM Plex Sans",system-ui,sans-serif;color:#3d4048;background:#fff;border:1px solid #cfc9bd;border-radius:999px;padding:5px 11px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}',
     '.hcb-chip:hover{border-color:#7a1d26;color:#7a1d26;background:#fbf7f6}',
@@ -44,10 +45,8 @@
     '.hcb-send:disabled{background:#cfc9bd;cursor:default}',
     '.hcb-foot{padding:0 14px 10px;font:400 11px "IBM Plex Mono",monospace;color:#8a8d94;background:#fff}',
     '@media (max-width:600px){',
-    '.hcb-launch{right:16px;bottom:16px;width:56px;height:56px;padding:0;justify-content:center}',
-    '.hcb-launch .hcb-label{display:none}',
-    '.hcb-launch .hcb-dot{left:36px;top:10px}',
-    '.hcb-panel{left:0;right:0;bottom:0;width:auto;height:min(86vh,640px);border-radius:16px 16px 0 0;border-bottom:0}',
+    '.hcb-launch{right:16px;bottom:16px}',
+    '.hcb-panel{left:0;right:0;bottom:0;width:auto;height:min(72vh,520px);border-radius:16px 16px 0 0;border-bottom:0}',
     '.hcb-open .hcb-launch{display:none}',
     '}',
     '@media (prefers-reduced-motion:reduce){.hcb-panel{animation:none}.hcb-launch{transition:none}.hcb-typing i{animation:none}.hcb-log{scroll-behavior:auto}}'
@@ -81,14 +80,17 @@
     return n;
   }
 
-  var KB, ctx = null, VOCAB = {};
+  var KB, ctx = null, VOCAB = {}, OWNERS = {};
   var GENERIC = 'see work does make use used it one thing part bit kind sort else again explain detail details more good bad big small well'
     .split(' ').reduce(function (o, w) { o[stem(w)] = 1; return o; }, {});
 
   function prepare() {
     KB.entries.forEach(function (e) {
       e.tok = {};
-      tokens((e.k || '') + ' ' + (e.t || '')).forEach(function (w) { e.tok[w] = 1; VOCAB[w] = 1; });
+      tokens((e.k || '') + ' ' + (e.t || '')).forEach(function (w) {
+        e.tok[w] = 1; VOCAB[w] = 1;
+        if (e.p) { (OWNERS[w] = OWNERS[w] || {})[e.p] = 1; }
+      });
     });
   }
   // A word is "known" if the knowledge base or a topic pattern recognises it.
@@ -117,6 +119,16 @@
 
     var general = KB.entries.filter(function (e) { return !e.p && e.re && e.re.test(ql.trim()); });
     var P = detectProject(ql);
+    if (!P) {
+      // A keyword that only one project uses ("tuned", "fifo", "pdf") names that project.
+      var owners = {};
+      qt.forEach(function (w) {
+        var o = OWNERS[w] ? Object.keys(OWNERS[w]) : [];
+        if (o.length === 1) owners[o[0]] = (owners[o[0]] || 0) + 1;
+      });
+      var ids = Object.keys(owners);
+      if (ids.length === 1 && general.length === 0) P = ids[0];
+    }
     var usedCtx = false;
     if (!P && ctx && (general.length === 0 || general.every(function (g) { return g.t === 'demo'; }))) {
       // Follow-up questions ("Does it make money?") reuse the last project, but only if they
@@ -142,7 +154,10 @@
       KB.entries.forEach(function (e) {
         if (e.p) {
           var o = overlap(qt, e.tok);
+          // A keyword that belongs to only one project (e.g. "pdf", "fifo") is enough on its own.
+          var distinct = qt.some(function (w) { return e.tok[w] && OWNERS[w] && Object.keys(OWNERS[w]).length === 1 && e.t !== 'summary'; });
           if (o >= 2) candidates.push({ e: e, s: o * 1.5, o: o });
+          else if (o === 1 && distinct) candidates.push({ e: e, s: 4.5, o: 1 });
         }
       });
     }
@@ -210,6 +225,56 @@
     el.sugg.hidden = list.length === 0;
   }
 
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Reveal an HTML answer a few characters at a time. Tags are emitted as soon as they are
+  // reached, entities count as one character, and a caret marks the writing position.
+  function stream(m, full, done) {
+    if (REDUCED) { m.innerHTML = full; done(); return; }
+    var units = [];
+    full.split(/(<[^>]+>)/).forEach(function (part) {
+      if (!part) return;
+      if (part.charAt(0) === '<') units.push({ s: part, tag: true });
+      else (part.match(/&[#\w]+;|[\s\S]/g) || []).forEach(function (c) { units.push({ s: c }); });
+    });
+    var textCount = units.filter(function (u) { return !u.tag; }).length;
+    var step = Math.max(2, Math.ceil(textCount / 140));
+    var i = 0, out = '';
+    el.log.setAttribute('aria-busy', 'true');
+    (function tick() {
+      var stick = el.log.scrollHeight - el.log.scrollTop - el.log.clientHeight < 48;
+      var n = 0;
+      while (i < units.length && (n < step || units[i].tag)) {
+        if (!units[i].tag) n++;
+        out += units[i].s; i++;
+      }
+      if (i < units.length) {
+        m.innerHTML = out + '<span class="hcb-caret" aria-hidden="true"></span>';
+        if (stick) el.log.scrollTop = el.log.scrollHeight;
+        setTimeout(tick, 18);
+      } else {
+        m.innerHTML = full;
+        if (stick) el.log.scrollTop = el.log.scrollHeight;
+        el.log.removeAttribute('aria-busy');
+        done();
+      }
+    })();
+  }
+
+  function reply(content, suggestions) {
+    var m = document.createElement('div');
+    m.className = 'hcb-msg hcb-bot';
+    el.log.appendChild(m);
+    el.log.scrollTop = el.log.scrollHeight;
+    history.push({ r: 'bot', c: content, h: true }); save();
+    el.sugg.hidden = true;
+    stream(m, content, function () {
+      setSuggestions(suggestions);
+      busy = false;
+      el.send.disabled = !el.input.value.trim();
+    });
+  }
+
   function ask(q) {
     q = (q || '').trim();
     if (!q || busy) return;
@@ -226,16 +291,13 @@
     var e = /[\u3131-\uD79D]/.test(q) && !/^(안녕)/.test(q.trim()) ? 'ko' : answer(q);
     setTimeout(function () {
       typing.remove();
-      if (e === 'ko') { addMsg('bot', KO, true); setSuggestions(KB.suggestions.start); }
-      else if (!e) { addMsg('bot', FALLBACK, true); setSuggestions(KB.suggestions.start); }
+      if (e === 'ko') reply(KO, KB.suggestions.start);
+      else if (!e) reply(FALLBACK, KB.suggestions.start);
       else {
-        addMsg('bot', html(e), true);
         var next = e.p ? KB.suggestions[e.p] : KB.suggestions.start;
-        setSuggestions(next.filter(function (s) { return s.toLowerCase() !== q.toLowerCase(); }));
+        reply(html(e), next.filter(function (s) { return s.toLowerCase() !== q.toLowerCase(); }));
       }
-      busy = false;
-      el.send.disabled = !el.input.value.trim();
-    }, 380 + Math.min(500, q.length * 8));
+    }, REDUCED ? 0 : 420);
   }
 
   function open() {
@@ -263,7 +325,8 @@
     el.launch.setAttribute('aria-expanded', 'false');
     el.launch.setAttribute('aria-controls', 'hcb-panel');
     el.launch.setAttribute('aria-label', 'Ask about Hyerin\'s projects');
-    el.launch.innerHTML = ICON_CHAT + '<span class="hcb-label">Ask about my projects</span><span class="hcb-dot" aria-hidden="true"></span>';
+    el.launch.innerHTML = ICON_CHAT;
+    el.launch.title = 'Ask about my projects';
 
     el.panel = document.createElement('section');
     el.panel.className = 'hcb-panel';
@@ -296,12 +359,19 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !el.panel.hidden) close(); });
 
     load();
+    // On a case-study page, that page's project is the default context for follow-ups.
+    if (!ctx) {
+      var here = location.pathname.split('/').pop();
+      Object.keys(KB.projects).forEach(function (id) {
+        if (here && KB.projects[id].url.split('/').pop() === here) ctx = id;
+      });
+    }
     if (history.length) {
       history.forEach(function (m) { addMsg(m.r, m.c, m.h, true); });
       setSuggestions(ctx ? KB.suggestions[ctx] : KB.suggestions.start);
     } else {
       addMsg('bot', WELCOME, false, true);
-      setSuggestions(KB.suggestions.start);
+      setSuggestions(ctx ? KB.suggestions[ctx].concat(KB.suggestions.start).slice(0, 4) : KB.suggestions.start);
     }
   }
 
